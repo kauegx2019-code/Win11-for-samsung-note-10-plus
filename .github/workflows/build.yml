@@ -1,0 +1,48 @@
+name: Gerar APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Win11Launcher-Projeto.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair projeto
+        run: |
+          unzip -q Win11Launcher-Projeto.zip -d projeto
+          ROOT=$(find projeto -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          if [ -z "$ROOT" ]; then
+            echo "Não foi encontrado o projeto Gradle."
+            exit 1
+          fi
+          echo "PROJECT_ROOT=$ROOT" >> $GITHUB_ENV
+
+      - name: Compilar APK
+        run: |
+          cd "$PROJECT_ROOT"
+          gradle assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Win11-Launcher-APK
+          path: '**/build/outputs/apk/debug/*.apk'
